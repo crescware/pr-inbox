@@ -643,8 +643,32 @@ test("Approve とコメント後のコミットはチェック・ハイフン・
   expect(rows[2]).not.toMatch(/あり|なし/);
   expect(rows[3]?.slice(2).match(/\?/g)).toHaveLength(4);
   expect(rows[1]).toMatch(/-\s+-\s+2h\s+1 \/\s+1h/);
-  expect(rows[2]).toMatch(/-\s+-\s+2h\s+0 \/\s+-/);
+  expect(rows[2]).toMatch(/-\s+-\s+2h\s+-\s+-$/);
 });
+test.each(["Authored", "Reviewing"] as const)(
+  "%s でコメントが0件なら Comment 列は右詰めのハイフンだけにする",
+  (name) => {
+    const noComments = pr();
+    noComments.title = "Example";
+    if (name === "Reviewing") {
+      noComments.author.login = "contributor";
+      noComments.reviewRequests = [{ login: "author" }];
+    }
+    const output = withStdoutTTY(false, () =>
+      render(
+        [noComments],
+        "author",
+        target,
+        [],
+        Temporal.Instant.from("2026-10-09T12:00:00Z"),
+        "UTC",
+      ),
+    );
+    const group = section(output, name);
+    const end = tableHeader(group).indexOf("Comment") + "Comment".length;
+    expect(tableRows(group)[0]?.slice(end - 7, end)).toBe("      -");
+  },
+);
 test("時間の列を桁数に関係なく右詰めする", () => {
   const first = pr(1);
   first.title = "First";
@@ -717,7 +741,7 @@ describe.each(["Authored", "Reviewing"] as const)(
           ["#1", "  1 /    9m"],
           ["#2", "100 /   10d"],
           ["#3", " 12 / 1234d"],
-          ["#4", "  0 /     -"],
+          ["#4", "          -"],
           ["#5", "  ? /     -"],
           ["#6", "  ? /     -"],
         ]),
@@ -731,7 +755,11 @@ describe.each(["Authored", "Reviewing"] as const)(
       const end = headers[0].indexOf("Comment") + "Comment".length;
       expect(headers[1].indexOf("Comment") + "Comment".length).toBe(end);
       for (const row of tableRows(output)) {
-        expect(row.indexOf(" / ") + 1).toBe(end - 7);
+        if (/^[✓✗? ] #4\s/.test(row)) {
+          expect(row).not.toContain(" / ");
+        } else {
+          expect(row.indexOf(" / ") + 1).toBe(end - 7);
+        }
       }
       expect(headers[0].indexOf("Reviewer")).toBe(end + 1);
       expect(headers[1].indexOf("Author")).toBe(end + 1);
@@ -1031,7 +1059,7 @@ process.stdout.write(render(${JSON.stringify(prs)}, "author", ${JSON.stringify(t
       const row = result.stdout
         .split("\n")
         .find((line) => stripVTControlCharacters(line).slice(2).startsWith("#3 "));
-      expect(row).toContain("0 / \u001B[2m  -\u001B[22m");
+      expect(row).toContain("\u001B[2m      -\u001B[22m");
       expect(row).toContain("\u001B[2m     -\u001B[22m");
       expect(row).toContain("\u001B[2m-\u001B[22m");
       const highlighted = result.stdout
