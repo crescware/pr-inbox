@@ -178,9 +178,11 @@ export const render = (
           indicator(f.approved, 8),
           indicator(f.after === "不明" ? null : f.after === "あり", 5),
           cell(relativeTime(f.commitAt, now, timeZone), 6, "right"),
-          cell(f.commentCount ?? "?", commentCountWidth, "right") +
-            " / " +
-            cell(relativeTime(f.commentAt, now, timeZone), commentTimeWidth, "right"),
+          f.commentCount === 0
+            ? cell("-", commentWidth, "right")
+            : cell(f.commentCount ?? "?", commentCountWidth, "right") +
+              " / " +
+              cell(relativeTime(f.commentAt, now, timeZone), commentTimeWidth, "right"),
           ...(showAuthor ? [displayAuthor(pr.author.login)] : []),
           reviewers(f.reviewers),
         ].join(" "),
