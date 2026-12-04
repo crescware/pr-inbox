@@ -92,6 +92,18 @@ test("--repo と --trunk で指定したリポジトリと宛先ブランチで�
   expect(result.stdout.split("\n")[0]).toBe("other/repo / author");
   expect(result.stdout).toMatch(/PR\s+Title\s+Diff\s+release\s+Conflict/);
 });
+test("[bot] 付きの名前で指定した Bot の PR を Authored に表示する", () => {
+  const bot = pr();
+  bot.author.login = "app/dependency-helper";
+  const result = runMain(["Dependency-Helper[bot]"], [bot, pr(2, "main", "other")]);
+  expect(result.status).toBe(0);
+  expect(result.stdout).toContain("\nAuthored\n");
+  expect(result.stdout).toMatch(/^  #1\s/m);
+  expect(result.stdout).not.toContain("#1*");
+  expect(result.stdout).not.toContain("#2");
+  expect(result.stdout).not.toContain("No open PRs");
+  expect(result.stderr).toContain("Fetching details: #1");
+});
 describe("CLIで作成PRとレビュー対象を分ける", () => {
   let result: ReturnType<typeof runMain>;
   beforeAll(() => {

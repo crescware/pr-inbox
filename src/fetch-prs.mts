@@ -21,6 +21,12 @@ export const fetchPRs = (target: Target, author: string): { prs: PR[]; warnings:
   if (all.length === 500) {
     throw new Error("Cannot determine merge order with 500 or more open PRs");
   }
+  for (const pr of all) {
+    // gh serializes GitHub App authors as app/slug rather than slug[bot].
+    if (pr.author.login.startsWith("app/")) {
+      pr.author.login = pr.author.login.slice(4) + "[bot]";
+    }
+  }
   if (all.length) {
     // Search so selection does not depend on the bounded review history fetched below.
     const reviewed = gh<{ number: number }[]>([
