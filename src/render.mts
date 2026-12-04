@@ -56,7 +56,7 @@ export const render = (
   const commentWidth = commentCountWidth + 3 + commentTimeWidth;
   const trunkWidth = width(clean(target.trunk));
   const authorWidth = width("Author");
-  const lines = [target.repo + " / " + author, ""];
+  const lines = ["", target.repo + " / " + author, now.toString(), ""];
   if (groups.some((group) => group.ordered.some(otherAuthor))) {
     lines.push(styled("green", "*") + " PR by another author", "");
   }

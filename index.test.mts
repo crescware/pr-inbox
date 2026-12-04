@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { Temporal } from "temporal-polyfill-lite";
 import { beforeAll, describe, expect, test } from "vitest";
 
 import { pr, review } from "./src/fixtures.mts";
@@ -77,19 +78,36 @@ test("通信中の取得対象を標準エラー出力に表示し、一覧に�
   expect(result.stdout.endsWith("\n\n")).toBe(true);
   expect(result.stdout.endsWith("\n\n\n")).toBe(false);
 });
+test.each([
+  { label: "PRあり", prs: [pr()] },
+  { label: "PRなし", prs: [] },
+])("$label でも対象行の前に空行、直後にISO UTCの実行時刻を表示する", ({ prs }) => {
+  const before = Temporal.Now.instant();
+  const result = runMain(["author"], prs);
+  const after = Temporal.Now.instant();
+  expect(result.status).toBe(0);
+  const [blank, heading, timestamp = "", separator] = result.stdout.split("\n");
+  expect(blank).toBe("");
+  expect(heading).toBe("org/repo / author");
+  expect(separator).toBe("");
+  expect(timestamp).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/);
+  const executedAt = Temporal.Instant.from(timestamp);
+  expect(Temporal.Instant.compare(executedAt, before)).toBeGreaterThanOrEqual(0);
+  expect(Temporal.Instant.compare(executedAt, after)).toBeLessThanOrEqual(0);
+});
 test("オプションがなければカレントディレクトリのリポジトリとデフォルトブランチを使う", () => {
   const result = runMain(["author"], [], repoView("current/repo", "trunk"));
   expect(result.status).toBe(0);
   expect(result.calls[0]).toEqual(["repo", "view", "--json", "nameWithOwner,defaultBranchRef"]);
   expect(result.calls[1]?.slice(0, 4)).toEqual(["pr", "list", "--repo", "current/repo"]);
-  expect(result.stdout.split("\n")[0]).toBe("current/repo / author");
+  expect(result.stdout.split("\n")[1]).toBe("current/repo / author");
   expect(result.stdout).toMatch(/PR\s+Title\s+Diff\s+trunk\s+Conflict/);
 });
 test("--repo と --trunk で指定したリポジトリと宛先ブランチで一覧を表示する", () => {
   const result = runMain(["--repo=other/repo", "--trunk=release", "author"]);
   expect(result.status).toBe(0);
   expect(result.calls.map((args) => args[0])).toEqual(["pr"]);
-  expect(result.stdout.split("\n")[0]).toBe("other/repo / author");
+  expect(result.stdout.split("\n")[1]).toBe("other/repo / author");
   expect(result.stdout).toMatch(/PR\s+Title\s+Diff\s+release\s+Conflict/);
 });
 test("[bot] 付きの名前で指定した Bot の PR を Authored に表示する", () => {

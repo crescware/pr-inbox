@@ -25,6 +25,23 @@ const tableHeader = (output: string): string =>
 const tableRows = (output: string): string[] =>
   output.split("\n").filter((line) => /^[✓✗? ] #\d+\*?\s/.test(line));
 
+describe("出力の先頭", () => {
+  test.each([
+    { label: "PRあり", prs: [pr()] },
+    { label: "PRなし", prs: [] },
+    { label: "対象外のPRのみ", prs: [{ ...pr(), author: { login: "contributor" } }] },
+  ])("$label でも対象行の前に空行、直後にISO UTCの実行時刻を表示する", ({ prs }) => {
+    const now = Temporal.Instant.from("2026-02-03T13:05:06.123456789+09:00");
+    const output = render(prs, "author", target, [], now, "Asia/Tokyo");
+    expect(output.split("\n").slice(0, 4)).toEqual([
+      "",
+      "org/repo / author",
+      "2026-02-03T04:05:06.123456789Z",
+      "",
+    ]);
+  });
+});
+
 describe("作成PRとレビュー対象の分類", () => {
   const renderGroups = (): string => {
     const ownParent = pr(4, "main", "own-parent");
@@ -365,6 +382,7 @@ describe("両方の組に必要な親PR", () => {
 });
 
 describe("AuthorとReviewer共通のAbbreviations", () => {
+  const now = Temporal.Instant.from("2026-10-09T12:00:00Z");
   const fixture = () => {
     const own = pr(1, "main", "own");
     own.reviewRequests = [{ login: "review-alpha" }, { login: "helper-one" }];
@@ -372,7 +390,7 @@ describe("AuthorとReviewer共通のAbbreviations", () => {
     requested.author.login = "review-author";
     requested.reviewRequests = [{ login: "author" }, { login: "review-beta" }];
     const prs = [requested, own];
-    return { prs, output: render(prs, "author", target, ["Example warning"]) };
+    return { prs, output: render(prs, "author", target, ["Example warning"], now, "UTC") };
   };
   test.each([
     { name: "Authored", numbers: ["#1"] },
@@ -407,7 +425,7 @@ describe("AuthorとReviewer共通のAbbreviations", () => {
     const { prs, output } = fixture();
     const terminal = inTerminal(
       new URL("./render.mts", import.meta.url),
-      `m.render(${JSON.stringify(prs)}, "author", ${JSON.stringify(target)}, ["Example warning"])`,
+      `m.render(${JSON.stringify(prs)}, "author", ${JSON.stringify(target)}, ["Example warning"], (await import("temporal-polyfill-lite")).Temporal.Instant.from("2026-10-09T12:00:00Z"), "UTC")`,
     );
     expect(stripVTControlCharacters(terminal)).toBe(output);
   });
@@ -494,7 +512,8 @@ test("見出しなしのチェック結果・PR・Title の順で、成功・失
     return p;
   });
   prs.push({ ...pr(5), title: "Unknown", detail: undefined });
-  const output = withStdoutTTY(false, () => render(prs, "author", target));
+  const now = Temporal.Instant.from("2026-10-09T12:00:00Z");
+  const output = withStdoutTTY(false, () => render(prs, "author", target, [], now, "UTC"));
   const list = output.split("\nPRs\n")[1]?.trimEnd().split("\n").slice(1) ?? [];
   expect(list[0]).toMatch(/^  PR\s+Title\s+Diff\s+main\s+Conflict/);
   expect(list.slice(1).map((line) => line.slice(0, 4))).toEqual([
@@ -512,7 +531,7 @@ test("見出しなしのチェック結果・PR・Title の順で、成功・失
 
   const terminal = inTerminal(
     new URL("./render.mts", import.meta.url),
-    `m.render(${JSON.stringify(prs)}, "author", ${JSON.stringify(target)})`,
+    `m.render(${JSON.stringify(prs)}, "author", ${JSON.stringify(target)}, [], (await import("temporal-polyfill-lite")).Temporal.Instant.from("2026-10-09T12:00:00Z"), "UTC")`,
   );
   expect(terminal).toContain("\u001B[32m✓\u001B[39m ");
   expect(terminal).toContain("\u001B[31m✗\u001B[39m ");
@@ -544,7 +563,7 @@ test("他の作者の親 PR だけ番号に印を付け、タイトルと作者�
   parent.detail.reviews.nodes = [review("APPROVED")];
   root.detail.reviews.nodes = [review("APPROVED")];
   const output = render([child, parent, ancestor, root, pr(4)], "Contributor", target);
-  expect(output.split("\n")[0]).toBe("org/repo / Contributor");
+  expect(output.split("\n")[1]).toBe("org/repo / Contributor");
   const [tree, list] = output.split("\nPRs\n");
   expect(tree).toContain("└─ #5* テスト");
   expect(tree).toContain("   └─ #2* テスト");
@@ -575,11 +594,14 @@ test("分岐と階層をツリー表示し、ツリーは全文、一覧は省�
   leaf.title = "孫の件名";
   const other = pr(51, "main", "other");
   other.title = "長".repeat(31);
-  const output = render([other, leaf, child, sibling, parent], "author", target);
+  const now = Temporal.Instant.from("2026-10-09T12:00:00Z");
+  const output = render([other, leaf, child, sibling, parent], "author", target, [], now);
   const [tree, list] = output.split("\nPRs\n");
   expect(tree?.trimEnd()).toBe(
     [
+      "",
       "org/repo / author",
+      "2026-10-09T12:00:00Z",
       "",
       "Authored",
       "",
