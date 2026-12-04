@@ -32,8 +32,6 @@ While fetching, it prints progress, such as fetching the open PR list and the PR
 
 ## Output
 
-The output starts with a blank line, followed by `OWNER/REPO / USERNAME` and the execution time on the next line in ISO 8601 UTC format (ending in `Z`).
-
 `Authored` shows PRs you've created, and `Reviewing` shows PRs you've been asked to review or have already reviewed. Each has its own tree and status table, so you can check your PRs and review work separately.
 
 `Stack` shows the parent-child relationships between PRs. It also includes parent PRs by other authors. Titles are displayed in full, without added labels.
