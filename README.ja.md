@@ -19,6 +19,8 @@ npx pr-inbox [--repo OWNER/REPO] [--trunk BRANCH] YOUR_GITHUB_USERNAME
 
 `YOUR_GITHUB_USERNAME` は確認したい GitHub ユーザー名に置き換える。ユーザー名は必須。そのユーザーが作成した PR に加え、レビューを依頼された PR とレビュー済みの PR も確認できる。
 
+GitHub App の Bot は `[bot]` を付け、名前を引用符で囲んで指定する。例: `npx pr-inbox 'dependency-helper[bot]'`。
+
 | オプション | 内容                                                                        |
 | ---------- | --------------------------------------------------------------------------- |
 | `--repo`   | 対象リポジトリ。省略するとカレントディレクトリの git リポジトリを対象にする |

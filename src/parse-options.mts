@@ -20,7 +20,7 @@ export const parseOptions = (args: string[]): { author: string; repo?: string; t
   if (
     positionals.length !== 1 ||
     !author ||
-    !/^[a-z\d](?:[a-z\d-]{0,37}[a-z\d])?$/i.test(author) ||
+    !/^[a-z\d](?:[a-z\d-]{0,37}[a-z\d])?(?:\[bot\])?$/i.test(author) ||
     (values.repo !== undefined && !/^[a-z\d-]+\/[\w.-]+$/i.test(values.repo)) ||
     values.trunk === ""
   ) {

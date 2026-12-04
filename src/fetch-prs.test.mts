@@ -70,6 +70,16 @@ test("指定した作者の PR と、その親の PR だけ詳細を取得する
   fetchPRs(target, "author");
   expect(progress()).toContain("Fetching details: #1, #3");
 });
+test("GitHub CLI の app/ 形式の作者名を [bot] 形式に揃えて対象 PR の詳細を取得する", () => {
+  const bot = pr();
+  bot.author.login = "app/dependency-helper";
+  respond([bot, pr(2, "main", "other")]);
+  const result = fetchPRs(target, "Dependency-Helper[bot]");
+  expect(progress()).toContain("Fetching details: #1");
+  expect(result.prs[0]?.author.login).toBe("dependency-helper[bot]");
+  expect(result.prs[0]?.detail).toBeDefined();
+  expect(result.prs[1]?.detail).toBeUndefined();
+});
 test("レビュー依頼中・レビュー済みの PR と親の詳細を取得し、無関係な PR は取得しない", () => {
   const parent = pr(8, "main", "parent");
   const requested = pr(2, "parent", "requested");

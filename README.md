@@ -19,6 +19,8 @@ If installed with `npm install -g pr-inbox`, run it as `pr-inbox`.
 
 Replace `YOUR_GITHUB_USERNAME` with the GitHub username to check. The username is required. You'll see PRs they've created, been asked to review, or already reviewed.
 
+For GitHub App bots, include the `[bot]` suffix and quote the name, for example `npx pr-inbox 'dependency-helper[bot]'`.
+
 | Option    | Description                                                                |
 | --------- | -------------------------------------------------------------------------- |
 | `--repo`  | Target repository. Defaults to the git repository in the current directory |
