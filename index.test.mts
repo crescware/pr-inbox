@@ -95,8 +95,19 @@ test.each([
   expect(Temporal.Instant.compare(executedAt, before)).toBeGreaterThanOrEqual(0);
   expect(Temporal.Instant.compare(executedAt, after)).toBeLessThanOrEqual(0);
 });
+test.each([
+  { label: "Open PR が0件", prs: [] },
+  { label: "対象外の PR のみ", prs: [{ ...pr(), author: { login: "contributor" } }] },
+])("$label でも取得ログを残し、対象情報と結果だけを表示する", ({ prs }) => {
+  const result = runMain(["author"], prs);
+  expect(result.status).toBe(0);
+  expect(result.stderr).toBe("Fetching open PRs...\n");
+  expect(result.stdout).toMatch(
+    /^\norg\/repo \/ author\n\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z\n\nNo matching open PRs\.\n\n$/,
+  );
+});
 test("オプションがなければカレントディレクトリのリポジトリとデフォルトブランチを使う", () => {
-  const result = runMain(["author"], [], repoView("current/repo", "trunk"));
+  const result = runMain(["author"], [pr(1, "trunk")], repoView("current/repo", "trunk"));
   expect(result.status).toBe(0);
   expect(result.calls[0]).toEqual(["repo", "view", "--json", "nameWithOwner,defaultBranchRef"]);
   expect(result.calls[1]?.slice(0, 4)).toEqual(["pr", "list", "--repo", "current/repo"]);
@@ -104,9 +115,9 @@ test("オプションがなければカレントディレクトリのリポジ�
   expect(result.stdout).toMatch(/PR\s+Title\s+Diff\s+trunk\s+Conflict/);
 });
 test("--repo と --trunk で指定したリポジトリと宛先ブランチで一覧を表示する", () => {
-  const result = runMain(["--repo=other/repo", "--trunk=release", "author"]);
+  const result = runMain(["--repo=other/repo", "--trunk=release", "author"], [pr(1, "release")]);
   expect(result.status).toBe(0);
-  expect(result.calls.map((args) => args[0])).toEqual(["pr"]);
+  expect(result.calls.map((args) => args[0])).toEqual(["pr", "pr", "api"]);
   expect(result.stdout.split("\n")[1]).toBe("other/repo / author");
   expect(result.stdout).toMatch(/PR\s+Title\s+Diff\s+release\s+Conflict/);
 });
@@ -119,7 +130,7 @@ test("[bot] 付きの名前で指定した Bot の PR を Authored に表示す�
   expect(result.stdout).toMatch(/^  #1\s/m);
   expect(result.stdout).not.toContain("#1*");
   expect(result.stdout).not.toContain("#2");
-  expect(result.stdout).not.toContain("No open PRs");
+  expect(result.stdout).not.toContain("No matching open PRs.");
   expect(result.stderr).toContain("Fetching details: #1");
 });
 describe("CLIで作成PRとレビュー対象を分ける", () => {
@@ -183,7 +194,7 @@ test("詳細のレビュー履歴が省略されても、レビュー済み PR �
   const result = runMain(["selected-user"], [reviewed], undefined, [{ number: 1 }]);
   expect(result.status).toBe(0);
   expect(result.stdout.match(/#1\*/g)).toHaveLength(2);
-  expect(result.stdout).not.toContain("No open PRs");
+  expect(result.stdout).not.toContain("No matching open PRs.");
 });
 test("デフォルトブランチと異なる main・hotfix 宛の PR も取得して両方の組に表示する", () => {
   const ownMain = pr(1, "main", "own-hotfix");

@@ -122,9 +122,6 @@ export const render = (
       lines.push(clean(base));
       draw(siblings, "");
     }
-    if (!ordered.length) {
-      lines.push("No open PRs");
-    }
     lines.push("", styled("bold", "PRs"));
     lines.push(
       "",
@@ -191,7 +188,7 @@ export const render = (
     lines.push("");
   };
   if (!groups.length) {
-    renderGroup([]);
+    lines.push("No matching open PRs.", "");
   }
   for (const group of groups) {
     lines.push(styled("bold", group.name), "");

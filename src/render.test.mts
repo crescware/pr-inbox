@@ -453,7 +453,7 @@ test.each(["Authored", "Reviewing"] as const)(
     expect(output).not.toContain("\n" + (name === "Authored" ? "Reviewing" : "Authored") + "\n");
     expect(output.match(/\nStack\n/g)).toHaveLength(1);
     expect(output.match(/\nPRs\n/g)).toHaveLength(1);
-    expect(output).not.toContain("No open PRs");
+    expect(output).not.toContain("No matching open PRs.");
   },
 );
 test("デフォルトが develop でも main・hotfix 宛の PR と stack を両方の組に表示する", () => {
@@ -628,10 +628,14 @@ test("分岐と階層をツリー表示し、ツリーは全文、一覧は省�
       .map((line) => line.match(/#\d+/)?.[0]),
   ).toEqual(["#4", "#3", "#6", "#5", "#51"]);
 });
-test("対象 PR がなければ空のツリーと一覧を安全に表示する", () => {
-  const output = render([], "author", target);
-  expect(output).toContain("No open PRs");
-  expect(output).toContain("\nPRs\n");
+test.each([
+  { label: "Open PR が0件", prs: [] },
+  { label: "対象外の PR のみ", prs: [{ ...pr(), author: { login: "contributor" } }] },
+])("$label なら対象情報と結果だけを表示する", ({ prs }) => {
+  const now = Temporal.Instant.from("2026-10-09T12:00:00Z");
+  expect(render(prs, "author", target, [], now)).toBe(
+    "\norg/repo / author\n2026-10-09T12:00:00Z\n\nNo matching open PRs.\n",
+  );
 });
 test("Approve とコメント後のコミットはチェック・ハイフン・取得不明で表示する", () => {
   const checked = pr(1);
